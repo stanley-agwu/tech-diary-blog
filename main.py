@@ -4,6 +4,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from schemas import PostCreate, PostResponse
+
 from typing import TypedDict
 
 class Post(TypedDict):
@@ -11,7 +14,7 @@ class Post(TypedDict):
     author: str
     title: str
     content: str
-    date: str
+    date_posted: str
 
 app = FastAPI()
 
@@ -24,7 +27,7 @@ posts: list[Post] = [
         "author": " Stanley Agwu",
         "title": "Learning AI integrations",
         "content": "AI is the World's cutting edge technology at the moment.",
-        "date": "April 20, 2026",
+        "date_posted": "April 20, 2026",
 
     },
         {
@@ -32,7 +35,7 @@ posts: list[Post] = [
         "author": " Jane Doe",
         "title": "Python is the language of AI",
         "content": "Python is a great language for Science, technology and Artificial Intelligence.",
-        "date": "April 25, 2026",
+        "date_posted": "April 25, 2026",
 
     },
 ]
@@ -54,11 +57,24 @@ def post(request: Request, post_id: int):
             )
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
 
-@app.get("/api/posts")
+@app.post("/api/posts", response_model=PostResponse, status_code=status.HTTP_201_CREATED)
+def create_post(post: PostCreate):
+    new_id = max(post["id"] for post in posts) + 1 if posts else 1
+    new_post: Post = {
+        "id": new_id,
+        "author": post.author,
+        "title": post.title,
+        "content": post.content,
+        "date_posted": "November 25, 2026",
+    }
+    posts.append(new_post)
+    return new_post
+
+@app.get("/api/posts", response_model=list[PostResponse])
 def get_posts():
     return posts
 
-@app.get("/api/posts/{post_id}")
+@app.get("/api/posts/{post_id}", response_model=PostResponse)
 def get_post(post_id: int):
     for post in posts:
         if post.get("id") == post_id:
